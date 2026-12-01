@@ -13,7 +13,7 @@
     sw.js               service worker: cacht alles lokaal zodat de app offline werkt
   Alles staat in localStorage op jouw eigen telefoon. Er gaat niets het internet op.
 -->
-<html lang="nl" data-versie="66">
+<html lang="nl" data-versie="67">
 <head>
   <meta charset="UTF-8">
   <!-- viewport-fit=cover: de app schuift onder de notch/home-indicator door, zodat de tabbalk echt onderaan kleeft.
@@ -37,7 +37,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-  <!-- ?v=66 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
+  <!-- ?v=67 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
   <style>
 @font-face {
   font-family: "Fraunces";
@@ -1199,6 +1199,26 @@ body.licht .combi-kernzin { color: var(--accent); }
 #scherm-journaal { display: flex; flex-direction: column; overflow: hidden; }
 #scherm-journaal .home-kop { flex-shrink: 0; }
 #scherm-journaal #journaal-lijst { flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain; }
+
+/* ---------- v67: LEESBARE LINT (dyslexie-vriendelijk) ---------- */
+/* Elke zin op z'n eigen regel: het oog kan de draad niet kwijtraken. */
+.zin { display: block; }
+.zin + .zin { margin-top: 0.66em; }
+
+/* Ruimere regels, iets meer letter- en woordafstand: rustiger lezen. */
+.kd-blik { line-height: 1.78; letter-spacing: 0.012em; word-spacing: 0.04em; padding-left: 16px; margin: 12px 0; }
+.kd-scenario-tekst { line-height: 1.75; }
+.kd-punt { line-height: 1.7; }
+.betekenis { line-height: 1.78; }
+.positie-extra { line-height: 1.72; }
+.kd-journaal p, .kd-dagvraag { line-height: 1.75; }
+.kd-groep { margin-top: 26px; }
+
+/* De reflectievragen: korte regels, veel lucht — het denkraam. */
+.reflectie { line-height: 1.75; }
+
+/* Lange lopende tekst niet breder dan ~44 tekens: makkelijker volgen. */
+.kd-blik p, .betekenis, .positie-extra { max-width: 44ch; }
 
 </style>
   <script>
@@ -8013,6 +8033,23 @@ function skimTermenVan(kaart, beg) {
 window.markeer = markeer;
 window.skimTermenVan = skimTermenVan;
 
+// ---------------------------------------------------------------------------
+// ZIN-PER-REGEL (v67, dyslexie-vriendelijk lezen)
+// Lange lopende tekst wordt per zin op een eigen regel gezet: je oog kan
+// makkelijker van regel naar regel springen zonder de draad kwijt te raken.
+// Split pas na .!?… als daarna een hoofdletter/cijfer/quote volgt, zodat
+// "bijv. iets" en afkortingen netjes binnen de zin blijven.
+// ---------------------------------------------------------------------------
+const ZIN_SPLIT = /(?<=[.!?…])\s+(?=[A-Z0-9"'„])/gu;
+function zinnen(tekst) {
+  if (!tekst) return tekst;
+  const delen = String(tekst).split(ZIN_SPLIT).filter(t => t && t.trim());
+  if (delen.length <= 1) return tekst;
+  return delen.map(t => '<span class="zin">' + t.trim() + "</span>").join("");
+}
+window.zinnen = zinnen;
+
+
 </script>
   <script>
 // ============================================================================
@@ -9261,8 +9298,8 @@ function bouwUitleg(reading, alleenLezen) {
       '<p class="kernwoord">' + kaart.kernwoord + "</p>" +
       '<p class="vertaling">“' + kaart.vertaling + "”</p>" +
       '<p class="context-lijn">' + contextRegel(legging, reading, i) + "</p>" +
-      '<p class="betekenis">' + markeer(betekenis, [String(kaart.kernwoord || "")]) + "</p>" +
-      (ex && ex.herken ? '<p class="positie-extra">In het echte leven: ' + markeer(ex.herken, [String(kaart.kernwoord || "")], 4) + "</p>" : "") +
+      '<p class="betekenis">' + (window.zinnen || (t => t))(markeer(betekenis, [String(kaart.kernwoord || "")])) + "</p>" +
+      (ex && ex.herken ? '<p class="positie-extra">In het echte leven: ' + (window.zinnen || (t => t))(markeer(ex.herken, [String(kaart.kernwoord || "")], 4)) + "</p>" : "") +
       '<p class="reflectie"><span class="reflectie-vraagteken">?</span><span>' + kaart.reflectievraag + "</span></p>";
 
     const blok = document.createElement("article");
@@ -10335,6 +10372,7 @@ function renderKaartDetail(id) {
   ].filter(m => m[2]);
 
   const kz = (window.KERNZINNEN || {})[id] || "";
+  const zinnenFn = window.zinnen || (t => t);
   const R = window.RITUELEN || null;
   const astro = R ? R.astroVan(k) : "";
   const timing = R ? R.timingVan(k) : "";
@@ -10360,14 +10398,14 @@ function renderKaartDetail(id) {
     "</div>" +
     // 1 — eerst de kaart zelf begrijpen
     (beg ? '<section class="kd-groep" style="--i:1"><h3 class="kd-groep-kop"><span class="kd-punt" aria-hidden="true"></span>Zo werkt deze kaart</h3>' +
-      '<div class="kd-blik"><p class="kd-blik-label">Wat je ziet</p><p>' + markeer(esc(beg.zien), extraTermen) + "</p></div>" +
-      '<div class="kd-blik"><p class="kd-blik-label">In het kort</p><p>' + markeer(esc(beg.simpel), extraTermen, 4) + "</p></div>" +
-      '<div class="kd-blik kd-herken"><p class="kd-blik-label">In het echt</p><p>' + markeer(esc(beg.voorbeeld), extraTermen, 4) + "</p></div>" +
+      '<div class="kd-blik"><p class="kd-blik-label">Wat je ziet</p><p>' + zinnenFn(markeer(esc(beg.zien), extraTermen)) + "</p></div>" +
+      '<div class="kd-blik"><p class="kd-blik-label">In het kort</p><p>' + zinnenFn(markeer(esc(beg.simpel), extraTermen, 4)) + "</p></div>" +
+      '<div class="kd-blik kd-herken"><p class="kd-blik-label">In het echt</p><p>' + zinnenFn(markeer(esc(beg.voorbeeld), extraTermen, 4)) + "</p></div>" +
     "</section>" : "") +
     // 2 — de kern: rechtop vs omgekeerd, duidelijk apart
     '<section class="kd-groep" style="--i:2"><h3 class="kd-groep-kop"><span class="kd-punt" aria-hidden="true"></span>Betekenis — rechtop & omgekeerd</h3>' +
-      '<div class="kd-blik kd-blik-rech"><p class="kd-blik-label">▲ Rechtop — zo dus nu</p><p>' + markeer(esc(k.betekenis_rechtop), extraTermen) + "</p></div>" +
-      '<div class="kd-blik kd-blik-omg"><p class="kd-blik-label">↧ Ondersteboven — zo als het kantelt</p><p>' + markeer(esc(k.betekenis_omgekeerd), extraTermen) + "</p></div>" +
+      '<div class="kd-blik kd-blik-rech"><p class="kd-blik-label">▲ Rechtop — zo dus nu</p><p>' + zinnenFn(markeer(esc(k.betekenis_rechtop), extraTermen)) + "</p></div>" +
+      '<div class="kd-blik kd-blik-omg"><p class="kd-blik-label">↧ Ondersteboven — zo als het kantelt</p><p>' + zinnenFn(markeer(esc(k.betekenis_omgekeerd), extraTermen)) + "</p></div>" +
       (affirm ? '<div class="patroon-blok kd-affirmatie"><p class="kd-blik-label" style="text-align:center">✨ Zeg hardop</p><p class="affirmatie-tekst">“' + esc(affirm) + '”</p></div>' : "") +
     "</section>" +
     // 3 — per levensgebied
@@ -10375,7 +10413,7 @@ function renderKaartDetail(id) {
       '<div class="kd-mini-grid">' +
         minis.map(m => '<div class="kd-mini"><p class="kd-mini-label">' + m[0] + " " + m[1] + "</p><p>" + markeer(esc(m[2]), extraTermen, 2) + "</p></div>").join("") +
       "</div>" +
-      (ex && ex.herken ? '<div class="kd-blik kd-herken"><p class="kd-blik-label">In het echte leven</p><p>' + markeer(esc(ex.herken), extraTermen, 4) + "</p></div>" : "") +
+      (ex && ex.herken ? '<div class="kd-blik kd-herken"><p class="kd-blik-label">In het echte leven</p><p>' + zinnenFn(markeer(esc(ex.herken), extraTermen, 4)) + "</p></div>" : "") +
     "</section>" +
     // 4 — actie
     (iv && iv.doen && iv.doen.length ?
@@ -10386,13 +10424,13 @@ function renderKaartDetail(id) {
     // 5 — deeper dive
     (iv && iv.diepte ?
       '<section class="kd-groep" style="--i:5"><h3 class="kd-groep-kop"><span class="kd-punt" aria-hidden="true"></span>De diepere laag</h3>' +
-        '<div class="kd-blik kd-blik-rech"><p class="kd-blik-label">▲ Rechtop, voluit</p><p>' + markeer(esc(iv.diepte), extraTermen) + "</p></div>" +
-        (iv.diepteOmg ? '<div class="kd-blik kd-blik-omg"><p class="kd-blik-label">↧ Ondersteboven, voluit</p><p>' + markeer(esc(iv.diepteOmg), extraTermen) + "</p></div>" : "") +
+        '<div class="kd-blik kd-blik-rech"><p class="kd-blik-label">▲ Rechtop, voluit</p><p>' + zinnenFn(markeer(esc(iv.diepte), extraTermen)) + "</p></div>" +
+        (iv.diepteOmg ? '<div class="kd-blik kd-blik-omg"><p class="kd-blik-label">↧ Ondersteboven, voluit</p><p>' + zinnenFn(markeer(esc(iv.diepteOmg), extraTermen)) + "</p></div>" : "") +
       "</section>" : "") +
     // 6 — symbolen
     '<section class="kd-groep" style="--i:6"><h3 class="kd-groep-kop"><span class="kd-punt" aria-hidden="true"></span>Op de kaart</h3>' +
       (iv && iv.symbolen && iv.symbolen.length
-        ? iv.symbolen.map(sym => '<div class="kd-blik"><p class="kd-blik-label">' + esc(sym[0]) + '</p><p>' + markeer(esc(sym[1]), extraTermen, 3) + "</p></div>").join("")
+        ? iv.symbolen.map(sym => '<div class="kd-blik"><p class="kd-blik-label">' + esc(sym[0]) + '</p><p>' + zinnenFn(markeer(esc(sym[1]), extraTermen, 3)) + "</p></div>").join("")
         : '<div class="kd-blik"><p>' + k.kijkrichting + "</p></div>") +
     "</section>" +
     // 7 — herkenbaar?
@@ -10407,7 +10445,7 @@ function renderKaartDetail(id) {
       "</section>" :
       (ex && ex.samen ?
       '<section class="kd-groep" style="--i:8"><h3 class="kd-groep-kop"><span class="kd-punt" aria-hidden="true"></span>Vaak samen met</h3>' +
-      '<div class="kd-blik"><p>' + markeer(esc(ex.samen), extraTermen) + "</p></div></section>" : "")) +
+      '<div class="kd-blik"><p>' + zinnenFn(markeer(esc(ex.samen), extraTermen)) + "</p></div></section>" : "")) +
     // 9 — journaal
     '<section class="kd-groep" style="--i:9"><h3 class="kd-groep-kop"><span class="kd-punt" aria-hidden="true"></span>In je journaal</h3>' +
       '<div class="kd-journaal">' +
