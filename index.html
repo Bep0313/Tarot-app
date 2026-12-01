@@ -13,7 +13,7 @@
     sw.js               service worker: cacht alles lokaal zodat de app offline werkt
   Alles staat in localStorage op jouw eigen telefoon. Er gaat niets het internet op.
 -->
-<html lang="nl" data-versie="65">
+<html lang="nl" data-versie="66">
 <head>
   <meta charset="UTF-8">
   <!-- viewport-fit=cover: de app schuift onder de notch/home-indicator door, zodat de tabbalk echt onderaan kleeft.
@@ -37,7 +37,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-  <!-- ?v=65 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
+  <!-- ?v=66 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
   <style>
 @font-face {
   font-family: "Fraunces";
@@ -444,7 +444,14 @@ button, .tab, input, textarea, .kaart-chip, .sheet-vraag { touch-action: manipul
 body.licht .knop { color: #FBF6EA; background: var(--accent); }
 /* ---------- 12. SUBSCHERMEN ---------- */
 .scherm-sub { padding-bottom: calc(env(safe-area-inset-bottom) + 122px); }
-.scherm-sub.heeft-balk { padding-bottom: calc(env(safe-area-inset-bottom) + 240px); }
+.scherm-sub.heeft-balk { padding-bottom: 0; }
+/* v66: het kaartenscherm is een flex-rail — kop boven, grid scrollt, balk staat
+   als gewone flow onderaan. Geen position:fixed meer: op iOS Safari kan een
+   fixed element tijdens het scrollen "bevriezen" en in het midden blijven
+   hangen (de balk-overlap-klacht). Flow = altijd op zijn plek, op elk toestel. */
+#scherm-kaarten { display: flex; flex-direction: column; overflow: hidden; }
+#scherm-kaarten .sub-kop { flex-shrink: 0; }
+#scherm-kaarten #kaarten-grid { flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain; padding-bottom: 22px; }
 .scherm-kaarten { padding-bottom: calc(env(safe-area-inset-bottom) + 240px); }
 .sub-kop { position: relative; margin: 10px 0 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sub-kop .terug {
@@ -590,9 +597,9 @@ body.licht .veil { background: rgba(54, 42, 28, 0.34); }
 
 /* ---------- 16. GEKOZEN-BALK — DOCKED boven de tabbalk ---------- */
 .gekozen-balk {
-  position: fixed; left: 0; right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + var(--tab-h, 58px));
-  z-index: 42;
+  position: relative; z-index: 31; /* boven de bodem-fade (z-30) van #schermen */
+  flex-shrink: 0; -webkit-flex-shrink: 0;
+  border-bottom-left-radius: var(--r-m); border-bottom-right-radius: var(--r-m);
   display: flex; align-items: center; gap: 10px;
   padding: 10px 14px;
   background: color-mix(in srgb, var(--bg) 90%, transparent);
@@ -1021,7 +1028,7 @@ body.licht .seg button.actief { background: var(--accent); color: #FBF6EA; box-s
 .stemming-keuze small { display: block; font-size: 10px; color: var(--sec); margin-top: 3px; font-family: var(--sans); }
 .journaal-leeg { text-align: center; padding: 44px 24px; color: var(--sec); }
 .journaal-leeg-icoon { width: 46px; height: 46px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--vlak); border: 1px solid var(--rand); color: var(--goud); font-size: 20px; }
-.journaal-nieuw-knop { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 41; width: 54px; height: 54px; border-radius: 999px; background: var(--goud); color: #241A10; border: none; font-size: 26px; font-weight: 600; cursor: pointer; box-shadow: var(--vlak-schaduw); display: flex; align-items: center; justify-content: center; transition: transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1); -webkit-tap-highlight-color: transparent; }
+.journaal-nieuw-knop { position: absolute; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 78px); z-index: 41; width: 54px; height: 54px; border-radius: 999px; background: var(--goud); color: #241A10; border: none; font-size: 26px; font-weight: 600; cursor: pointer; box-shadow: var(--vlak-schaduw); display: flex; align-items: center; justify-content: center; transition: transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1); -webkit-tap-highlight-color: transparent; }
 .journaal-nieuw-knop:active { transform: scale(0.9); }
 body.licht .journaal-nieuw-knop { background: var(--accent); color: #FBF6EA; }
 
@@ -1186,6 +1193,12 @@ body.licht .combi-kernzin { color: var(--accent); }
   content: "↧"; position: absolute; top: 1px; right: 3px; font-size: 10px; font-weight: 700;
   color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8);
 }
+
+/* v66: journaal zelfde rail-patroon als het kaartenscherm — geen fixed-elementen
+   die op iOS kunnen "bevriezen"; de FAB zweeft absolute binnen het stille scherm */
+#scherm-journaal { display: flex; flex-direction: column; overflow: hidden; }
+#scherm-journaal .home-kop { flex-shrink: 0; }
+#scherm-journaal #journaal-lijst { flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain; }
 
 </style>
   <script>
@@ -1410,6 +1423,10 @@ body.licht .combi-kernzin { color: var(--accent); }
 
         <div class="meer-groep">
           <p class="meer-groep-titel">Je data (staat alleen op dit toestel)</p>
+          <button class="meer-rij" id="inst-ververs">
+            <span>Ververs de app (cache legen) — als het oude schermen blijven tonen</span>
+            <svg class="meer-pijl" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <button class="meer-rij" id="inst-export">
             <span>Exporteer als JSON (back-up)</span>
             <svg class="meer-pijl" viewBox="0 0 24 24"><path d="M12 4v11M12 4L8 8M12 4l4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1482,6 +1499,20 @@ body.licht .combi-kernzin { color: var(--accent); }
         </header>
         <!-- Het grid met alle 78 kaarten wordt door JS opgebouwd -->
         <div id="kaarten-grid"></div>
+
+        <!-- De vaste rail met de gekozen kaarten — in de flow onderaan dit scherm
+             (geen position:fixed: op iOS Safari kan een fixed element tijdens het
+             scrollen "bevriezen" en in het midden blijven hangen) -->
+    <!-- Vaste balk met de gekozen kaarten (alleen zichtbaar op het kaartenscherm; staat buiten de schermen ivm de fade-mask) -->
+        <div class="gekozen-balk" id="gekozen-balk" hidden>
+          <div class="gekozen-info">
+            <span id="gekozen-teller">0 van 3 gekozen</span>
+            <button class="wis-knop" id="wis-alles">Wis alles</button>
+          </div>
+          <div class="gekozen-chips" id="gekozen-chips"></div>
+          <button class="knop knop-secundair" id="laat-kiezen" hidden>Laat de app kiezen (dagkaart)</button>
+          <button class="knop" id="naar-uitleg" disabled>Naar de uitleg</button>
+        </div>
       </section>
 
       <!-- ================= SCHERM 3: DE UITLEG ================= -->
@@ -1537,17 +1568,6 @@ body.licht .combi-kernzin { color: var(--accent); }
 
     <!-- Container voor het sterren-confetti momentje -->
     <div id="confetti" aria-hidden="true"></div>
-
-    <!-- Vaste balk met de gekozen kaarten (alleen zichtbaar op het kaartenscherm; staat buiten de schermen ivm de fade-mask) -->
-    <div class="gekozen-balk" id="gekozen-balk" hidden>
-      <div class="gekozen-info">
-        <span id="gekozen-teller">0 van 3 gekozen</span>
-        <button class="wis-knop" id="wis-alles">Wis alles</button>
-      </div>
-      <div class="gekozen-chips" id="gekozen-chips"></div>
-      <button class="knop knop-secundair" id="laat-kiezen" hidden>Laat de app kiezen (dagkaart)</button>
-      <button class="knop" id="naar-uitleg" disabled>Naar de uitleg</button>
-    </div>
 
     <!-- ================= TABBALK ONDERIN (4 tabs, één duim) ================= -->
     <nav id="tabbalk" aria-label="Hoofdnavigatie">
@@ -8704,6 +8724,7 @@ function toonTab(tabNaam, viaToetsenbord) {
     t.classList.toggle("actief", t.dataset.tab === tabNaam);
   });
   document.getElementById("tabbalk").style.visibility = "visible"; // op tabpagina's altijd tonen
+  syncTabHoogte(); // vaste balken weer boven de tabbalk
   document.getElementById("gekozen-balk").hidden = true;
   if (tabNaam === "nieuw") { updateConceptMelding(); updateDagMelding(); }
   if (tabNaam === "geschiedenis") renderGeschiedenis();
@@ -8798,6 +8819,7 @@ function pushScherm(id) {
   speelAnim(nieuw, "push-in", "pushIn", 340);
   nieuw.scrollTop = 0;
   document.getElementById("tabbalk").style.visibility = "hidden"; // tabbalk even weg op subschermen
+  document.documentElement.style.setProperty("--tab-h", "0px"); // vaste balken tot de onderrand op subschermen
   document.getElementById("gekozen-balk").hidden = (id !== "scherm-kaarten"); // balk alleen op het kaartenscherm
   huidigeScroll = 0;
 }
@@ -8808,6 +8830,7 @@ function popScherm() {
   const huidig = actiefScherm;
   if (huidig) speelAnim(huidig, "pop-out", "popOut", 300, () => { huidig.hidden = true; });
   const tabNaam = Object.keys(TAB_NAAR_SCHERM).find(k => TAB_NAAR_SCHERM[k] === vorigeId);
+  syncTabHoogte(); // vaste balken weer op tab-hoogte
   document.getElementById("gekozen-balk").hidden = (vorigeId !== "scherm-kaarten");
   if (tabNaam) {
     // terug naar een tabblad: tabbalk weer zichtbaar
@@ -10555,6 +10578,18 @@ function exportBestandsnaam() {
 }
 
 // Export als JSON-bestand (back-up / verhuizing naar nieuwe iPhone)
+// Ververs de app: alle service-worker-caches weg + pagina hard herladen
+document.getElementById("inst-ververs").addEventListener("click", async () => {
+  toast("App aan het verversen…");
+  try {
+    if (window.caches) {
+      const namen = await caches.keys();
+      await Promise.all(namen.map(n => caches.delete(n)));
+    }
+  } catch (e) { /* geen caches beschikbaar — gewoon herladen */ }
+  try { if (navigator.serviceWorker) await navigator.serviceWorker.unregister(); } catch (e) {}
+  location.replace(location.pathname + "?vers=" + Date.now());
+});
 document.getElementById("inst-export").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(maakExportData(), null, 2)], { type: "application/json" });
   const a = document.createElement("a");
