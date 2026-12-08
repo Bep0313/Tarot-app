@@ -13,7 +13,7 @@
     sw.js               service worker: cacht alles lokaal zodat de app offline werkt
   Alles staat in localStorage op jouw eigen telefoon. Er gaat niets het internet op.
 -->
-<html lang="nl" data-versie="70">
+<html lang="nl" data-versie="71">
 <head>
   <meta charset="UTF-8">
   <!-- viewport-fit=cover: de app schuift onder de notch/home-indicator door, zodat de tabbalk echt onderaan kleeft.
@@ -37,7 +37,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-  <!-- ?v=70 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
+  <!-- ?v=71 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
   <style>
 @font-face {
   font-family: "Fraunces";
@@ -166,7 +166,7 @@ body.licht::before { background: radial-gradient(120% 60% at 50% 0%, rgba(166, 8
   inset: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding: calc(var(--safe-top) + 18px) 16px calc(var(--safe-bottom) + 98px);
+  padding: calc(var(--safe-top) + 18px) 16px calc(var(--safe-bottom) + var(--chin, 0px) + 98px);
   scrollbar-width: none;
 }
 .scherm::-webkit-scrollbar { display: none; }
@@ -177,7 +177,7 @@ button, .tab, input, textarea, .kaart-chip, .sheet-vraag { touch-action: manipul
   content: ""; position: fixed; left: 0; right: 0; z-index: 30; pointer-events: none;
 }
 #schermen::before { top: 0; height: 26px; background: linear-gradient(var(--bg), transparent); }
-#schermen::after { bottom: 0; height: 72px; background: linear-gradient(transparent, var(--bg)); }
+#schermen::after { bottom: calc(-1 * var(--chin, 0px)); height: calc(72px + var(--chin, 0px)); background: linear-gradient(transparent, var(--bg)); }
 
 /* ---------- 3. NAVIGATIE-ANIMATIES (exact ongewijzigd — JS-timers eraan gekoppeld) ---------- */
 .scherm.tab-in   { animation: tabIn  0.30s cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
@@ -354,9 +354,11 @@ button, .tab, input, textarea, .kaart-chip, .sheet-vraag { touch-action: manipul
    door tot de echte onderrand van het scherm (inclusief home-indicator-zone), dus geen
    'zwevende balk met lege kin eronder' meer. */
 #tabbalk {
-  position: fixed; left: 0; right: 0; bottom: 0;
+  /* v71: --chin schuift de balk door naar de echte scherm-onderrand (iOS home-screen
+     webapp: innerHeight < screen.height) — de "kin" onder de balk is weg */
+  position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--chin, 0px));
   z-index: 40; display: flex;
-  padding: 8px 8px calc(var(--safe-bottom) + 4px);
+  padding: 8px 8px calc(var(--safe-bottom) + 4px + var(--chin, 0px));
   background: var(--tab-bg);
   border-top: 1px solid var(--rand-sterk);
   box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.38);
@@ -376,7 +378,7 @@ body.licht #tabbalk { --tab-bg: #E4D7BC; box-shadow: 0 -10px 26px rgba(60, 42, 2
 
 /* ---------- 9. TOAST ---------- */
 .toast {
-  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 96px);
+  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + var(--chin, 0px) + 96px);
   transform: translateX(-50%); z-index: 90;
   background: var(--vlak-2); border: 1px solid var(--rand-sterk);
   color: var(--tekst); padding: 11px 18px; border-radius: var(--r-s);
@@ -452,7 +454,7 @@ body.licht #tabbalk { --tab-bg: #E4D7BC; box-shadow: 0 -10px 26px rgba(60, 42, 2
 .onboarding-klaar-ster { display: inline-block; font-size: 46px; margin-bottom: 10px; animation: twinkel 2s ease-in-out infinite; }
 body.licht .knop { color: #FBF6EA; background: var(--accent); }
 /* ---------- 12. SUBSCHERMEN ---------- */
-.scherm-sub { padding-bottom: calc(var(--safe-bottom) + 122px); }
+.scherm-sub { padding-bottom: calc(var(--safe-bottom) + var(--chin, 0px) + 122px); }
 .scherm-sub.heeft-balk { padding-bottom: 0; }
 /* v66: het kaartenscherm is een flex-rail — kop boven, grid scrollt, balk staat
    als gewone flow onderaan. Geen position:fixed meer: op iOS Safari kan een
@@ -461,7 +463,7 @@ body.licht .knop { color: #FBF6EA; background: var(--accent); }
 #scherm-kaarten { display: flex; flex-direction: column; overflow: hidden; }
 #scherm-kaarten .sub-kop { flex-shrink: 0; }
 #scherm-kaarten #kaarten-grid { flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain; padding-bottom: 22px; }
-.scherm-kaarten { padding-bottom: calc(var(--safe-bottom) + 240px); }
+.scherm-kaarten { padding-bottom: calc(var(--safe-bottom) + var(--chin, 0px) + 240px); }
 .sub-kop { position: relative; margin: 10px 0 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sub-kop .terug {
   width: 38px; height: 38px; flex-shrink: 0;
@@ -8496,6 +8498,22 @@ function syncTabHoogte() {
 window.addEventListener("resize", syncTabHoogte);
 window.addEventListener("load", syncTabHoogte);
 syncTabHoogte();
+
+// v71 "chin"-fix: op iOS is window.innerHeight soms kleiner dan het echte scherm
+// (screen.height / devicePixelRatio) — bv. 873 vs 932 op iPhone 15 Pro Max. Dan plakt
+// position:fixed;bottom:0 aan innerHeight en blijft er een lege "kin" onder de balk.
+// --chin vangt dat gat op, zodat de tabbalk visueel tot de echte onderrand loopt.
+function syncChin() {
+  const dpr = window.devicePixelRatio || 1;
+  const schermCss = window.screen && window.screen.height ? window.screen.height / dpr : window.innerHeight;
+  const chin = Math.max(0, Math.round(schermCss - window.innerHeight));
+  document.documentElement.style.setProperty("--chin", chin + "px");
+}
+window.addEventListener("resize", syncChin);
+window.addEventListener("orientationchange", syncChin);
+window.addEventListener("load", syncChin);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", syncChin);
+syncChin();
 if (!STERREN_AAN) {
   // sterrenhemel uit (atelier-stijl): niets tekenen, geen lus — accu blijft koel
 } else if (MINDER_BEWEGING) {
