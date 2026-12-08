@@ -13,7 +13,7 @@
     sw.js               service worker: cacht alles lokaal zodat de app offline werkt
   Alles staat in localStorage op jouw eigen telefoon. Er gaat niets het internet op.
 -->
-<html lang="nl" data-versie="71">
+<html lang="nl" data-versie="72">
 <head>
   <meta charset="UTF-8">
   <!-- viewport-fit=cover: de app schuift onder de notch/home-indicator door, zodat de tabbalk echt onderaan kleeft.
@@ -37,7 +37,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-  <!-- ?v=71 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
+  <!-- ?v=72 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
   <style>
 @font-face {
   font-family: "Fraunces";
@@ -137,8 +137,12 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
-html, body { height: 100%; overscroll-behavior: none; }
+html { height: 100%; overscroll-behavior: none; }
 body {
+  position: relative;         /* v72: anker voor de chin-vuller (body::after) */
+  height: 100lvh;             /* v72: lvh = grootst zichtbare canvas — bij iOS-webapp 932 ipv innerHeight 873 */
+  min-height: 100%;
+  overscroll-behavior: none;
   font-family: var(--sans);
   font-size: calc(1.0rem * var(--tekst-schaal));
   line-height: 1.55;          /* v70: luchtigere regels — prettiger lezen (dyslexie) */
@@ -157,6 +161,15 @@ body::before {
   background: radial-gradient(120% 60% at 50% 0%, rgba(210, 154, 91, 0.06), transparent 55%);
 }
 body.licht::before { background: radial-gradient(120% 60% at 50% 0%, rgba(166, 85, 47, 0.05), transparent 55%); }
+/* v72 chin-vuller: position:absolute (géén fixed) schildert wél buiten het layout-viewport,
+   dus de strook onder de tabbalk krijgt dezelfde kleur als de balk → balk loopt visueel
+   door tot de echte onderrand van het scherm, incl. home-indicator-zone */
+body::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: calc(96px + var(--chin, 0px));
+  background: var(--tab-bg);
+  z-index: 39; pointer-events: none;
+}
 #sterren { display: none; }   /* geen sterrenhemel meer — het atelier is een tafel, geen lucht */
 #app { position: fixed; inset: 0; z-index: 1; }
 #schermen { position: absolute; inset: 0; }
@@ -363,7 +376,8 @@ button, .tab, input, textarea, .kaart-chip, .sheet-vraag { touch-action: manipul
   border-top: 1px solid var(--rand-sterk);
   box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.38);
 }
-body.licht #tabbalk { --tab-bg: #E4D7BC; box-shadow: 0 -10px 26px rgba(60, 42, 24, 0.16); }
+body.licht { --tab-bg: #E4D7BC; }
+body.licht #tabbalk { box-shadow: 0 -10px 26px rgba(60, 42, 24, 0.16); }
 .tab {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   padding: 4px 0; min-height: 48px;
@@ -1499,7 +1513,8 @@ body.licht .combi-kernzin { color: var(--accent); }
           </button>
         </div>
 
-        <p class="meer-versie">Tarot van Samir · <span id="versie-nr">v34</span> · lokaal, offline, zonder accounts of AI</p>
+        <p class="meer-versie">Tarot van Samir · <span id="versie-nr">v34</span> · lokaal, offline, zonder accounts of AI<br>
+        <span id="diag-metrics" style="opacity:.55;font-size:11px"></span></p>
       </section>
 
       <!-- ================= ONBOARDING (alleen de eerste keer) ================= -->
@@ -8499,14 +8514,34 @@ window.addEventListener("resize", syncTabHoogte);
 window.addEventListener("load", syncTabHoogte);
 syncTabHoogte();
 
-// v71 "chin"-fix: op iOS is window.innerHeight soms kleiner dan het echte scherm
-// (screen.height / devicePixelRatio) — bv. 873 vs 932 op iPhone 15 Pro Max. Dan plakt
-// position:fixed;bottom:0 aan innerHeight en blijft er een lege "kin" onder de balk.
-// --chin vangt dat gat op, zodat de tabbalk visueel tot de echte onderrand loopt.
+// v72 "chin"-fix: in een iOS home-screen webapp is window.innerHeight (bv. 873) kleiner
+// dan het zichtbare canvas (bv. 932) — screen.height/dpr kan daar óók 873 rapporteren.
+// Dan plakt position:fixed;bottom:0 aan innerHeight en blijft er een lege "kin" onder
+// de balk. We meten het echte gat met álle signalen (100lvh-probe, screen, outerHeight,
+// visualViewport) en zetten het in --chin, zodat de tabbalk tot de echte onderrand loopt.
+function meetLvh() {
+  try {
+    const d = document.createElement("div");
+    d.style.cssText = "position:absolute;top:0;left:0;height:100lvh;width:0;visibility:hidden;pointer-events:none";
+    document.body.appendChild(d);
+    const h = d.getBoundingClientRect().height;
+    d.remove();
+    return h;
+  } catch (e) { return 0; }
+}
 function syncChin() {
   const dpr = window.devicePixelRatio || 1;
-  const schermCss = window.screen && window.screen.height ? window.screen.height / dpr : window.innerHeight;
-  const chin = Math.max(0, Math.round(schermCss - window.innerHeight));
+  const vv = window.visualViewport;
+  const kandidaten = [
+    window.screen && window.screen.height ? window.screen.height / dpr : 0,
+    window.screen && window.screen.availHeight ? window.screen.availHeight / dpr : 0,
+    window.outerHeight || 0,
+    vv ? vv.height + (vv.offsetTop || 0) : 0,
+    meetLvh(),
+    window.innerHeight
+  ];
+  const maxH = Math.max.apply(null, kandidaten);
+  const chin = Math.max(0, Math.round(maxH - window.innerHeight));
   document.documentElement.style.setProperty("--chin", chin + "px");
 }
 window.addEventListener("resize", syncChin);
@@ -10641,6 +10676,15 @@ function renderMeer() {
   const v = document.documentElement.dataset.versie || "?";
   const vn = document.getElementById("versie-nr");
   if (vn) vn.textContent = "v" + v;
+  // v72 diagnostiek: zo zie je in Meer welk signaal het "chin"-gat vangt
+  const dg = document.getElementById("diag-metrics");
+  if (dg) {
+    const dpr = window.devicePixelRatio || 1;
+    dg.textContent = "scherm ih " + window.innerHeight + " · lvh " + Math.round(meetLvh()) +
+      " · screen " + Math.round((window.screen ? window.screen.height : 0) / dpr) +
+      " · outer " + window.outerHeight + " · chin " +
+      getComputedStyle(document.documentElement).getPropertyValue("--chin").trim();
+  }
   document.getElementById("meer-datum").innerHTML = datumNL(new Date()) + " " + sterSvg();
   renderStats();
   document.querySelectorAll("#inst-tekst button").forEach(b => {
