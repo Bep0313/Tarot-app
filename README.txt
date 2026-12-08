@@ -1,44 +1,47 @@
-v67 ALLEEN CODE — upload ALLEEN deze 2 bestanden naar de root van Tarot-app:
+v69 ALLEEN CODE — upload ALLEEN deze 2 bestanden naar de root van Tarot-app:
   - index.html
   - sw.js
 
-v67 = "LEESBARE LINT" — de kaartbetekenissen zijn nu dyslexie-vriendelijk
-ingericht. Gebaseerd op wat er bewust werkt bij leesproblemen:
-korte eenheden, veel lucht, rustige regels, duidelijke volgorde.
+v69 = "MASTER" — de volledige audit-overversie: alle code nagekeken, meerdere
+skills uit de agentic-awesome-skills-collectie als audit-kader gebruikt
+(WCAG-audit-patterns, ui-a11y, ui-states, ios-screens, webapp-testing),
+en een PERMANENTE end-to-end testsuite toegevoegd aan de repo (test/e2e.py).
 
-1) ZIN-PER-REGEL (de grootste verandering)
-   Elke zin in elke betekenis staat op z'n eigen regelletje met lucht
-   ertussen (.zin + .zin = 0.66em). Je oog hoeft nooit meer binnen een
-   dichte tekstzee te zoeken waar de vorige zin ophield — het ritme is:
-   lees zin, pauze, volgende zin. Werkt in:
-   - Wat je ziet / In het kort / In het echt (sectie 01)
-   - ▲ Rechtop / ↧ Ondersteboven (sectie 02)
-   - Rechtop & ondersteboven voluit (sectie 05)
-   - Op de kaart-symbolen (sectie 06)
-   - In het echte leven / Vaak samen met
-   - En in de uitleg van een reading (betekenis + in het echte leven)
-   Gemeten: 1.316 zinnen over 78 kaarten, 78/78 kaarten, 0 kapotte tags,
-   alle 1.327 goud-glans-bolds intact. "bijv." en afkortingen blijven
-   netjes binnen hun zin (split pas na .!?… als er een hoofdletter
-   volgt).
+GEVONDEN & GEFIXT IN DEZE AUDIT
+1) ACCU-BUG (de grootste vondst): de oude sterrenhemel-canvas stond al
+   sinds de rebrand op display:none, maar de animatieloos tekende
+   NOG STEEDS 60x per seconde sterren + vallende-ster-gradients op dat
+   onzichtbare canvas. Nu volledig uit: geen CPU-wakeups meer, koeler
+   en soepeler op je iPhone.
+2) SWIPE-BACK (ios-screens skill): vanaf de linkerrand naar rechts
+   vegen sluit een subscherm — het gebaar dat je van iOS verwacht.
+   Werkt op elk subscherm (vraag, kaarten, uitleg, kaartdetail, quiz,
+   combinatie-check).
+3) INPUTS (ios-screens skill): alle invoervelden hebben nu
+   autocomplete="off", juiste autocapitalize en enterkeyhint
+   (Zoeken/Volgende/Klaar) — geen vreemde iOS-suggesties meer bij
+   namen of vragen.
+4) EMPTY-STATES MET ACTIE (ui-states skill):
+   - Geschiedenis leeg: serif-titel + uitleg + gouden knop "✦ Kies
+     een legging" (brengt je direct naar home)
+   - Bibliotheek zoeken zonder resultaat: "Wis zoekopdracht"-knop
+5) WCAG 2.2 (wcag-audit-patterns + ui-a11y skills):
+   - prefers-reduced-motion: wie beweging beperkt heeft gezet,
+     krijgt een rustige app (animaties uit)
+   - :focus-visible gouden focus-ringen op alle knoppen (iPad+toets)
+6) PRESTATIES: tabbalk-blur 18px -> 12px, gekozen-balk is solide
+   (geen backdrop-filter meer) — minder werk per frame tijdens scrollen.
 
-2) RUSTIGERE REGELS (dyslexie-richtlijnen)
-   - Regelhoogte 1.65 → 1.78 voor alle betekenisteksten
-   - Letterafstand +0.012em, woordafstand +0.04em (woorden springen
-     meer uit elkaar)
-   - Maximale regellengte ~44 tekens (max-width: 44ch) — het oog
-     verliest de regel niet meer
-   - Meer tussenruimte tussen blokken (10 → 12px) en secties (22 → 26px)
-
-3) VOLGORDE & STRUCTUUR (al sinds v63, nu met meer lucht)
-   01 Zo werkt deze kaart → 02 Betekenis rechtop & omgekeerd →
-   03 Waar raakt deze kaart je (liefde/werk/geld/familie/vriendschap) →
-   04 Wat te doen → 05 Diepere laag → 06 Op de kaart → 07 Herkenbaar →
-   08 Vaak samen met → 09 In je journaal.
-
-GEMETEN: dist-build v67: 78/78 kaarten, 1.316 zinsblokjes, 78 kernzinnen,
-1.327 <b> + 668 <strong>, 0 JS-errors, contrast 0 fails in Espresso én
-Papier.
+GEMETEN (permanente suite: python3 test/e2e.py — 41 checks)
+   Dev-build én dist-build v69: 41/41 geslaagd.
+   Omvat: home-in-één-opslag, rail vast onderaan (932=932), 78/78 kaarten
+   met kernzin + affirmatie + astro/timing, zin-per-regel (1300+),
+   skim-bolds (min 4/kaart), 9 secties in volgorde, geschiedenis-thumbs,
+   journaal-flow (schrijven + opslaan), combinatie-check, quiz-flow,
+   empty-states met werkende CTA's, reduced-motion, 0 JS-errors, beide
+   thema's. Contrast: 0 fails op home/meer/kaartdetail in Espresso én
+   Papier. Spellingsscan over alle NL-teksten: 0 fouten.
 
 Upload: ALLEEN index.html + sw.js naar de repo-root, app op iPhone
-volledig sluiten en opnieuw openen.
+volledig sluiten en opnieuw openen. (v68 was een tussentijdse bak —
+v69 is de complete MASTER met alles erin.)

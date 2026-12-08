@@ -13,7 +13,7 @@
     sw.js               service worker: cacht alles lokaal zodat de app offline werkt
   Alles staat in localStorage op jouw eigen telefoon. Er gaat niets het internet op.
 -->
-<html lang="nl" data-versie="67">
+<html lang="nl" data-versie="69">
 <head>
   <meta charset="UTF-8">
   <!-- viewport-fit=cover: de app schuift onder de notch/home-indicator door, zodat de tabbalk echt onderaan kleeft.
@@ -37,7 +37,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-  <!-- ?v=67 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
+  <!-- ?v=69 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
   <style>
 @font-face {
   font-family: "Fraunces";
@@ -348,9 +348,9 @@ button, .tab, input, textarea, .kaart-chip, .sheet-vraag { touch-action: manipul
   position: fixed; left: 0; right: 0; bottom: 0;
   z-index: 40; display: flex;
   padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px);
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--rand);
 }
 .tab {
@@ -602,8 +602,7 @@ body.licht .veil { background: rgba(54, 42, 28, 0.34); }
   border-bottom-left-radius: var(--r-m); border-bottom-right-radius: var(--r-m);
   display: flex; align-items: center; gap: 10px;
   padding: 10px 14px;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  background: var(--vlak);
   border-top: 1px solid var(--rand);
   max-height: 200px; overflow-y: auto; scrollbar-width: none;
 }
@@ -1220,6 +1219,34 @@ body.licht .combi-kernzin { color: var(--accent); }
 /* Lange lopende tekst niet breder dan ~44 tekens: makkelijker volgen. */
 .kd-blik p, .betekenis, .positie-extra { max-width: 44ch; }
 
+/* ---------- v68 MASTER: WCAG 2.2 + UI-states + perf ----------
+   1) Reduced motion (WCAG 2.3.3): wie motion-beperking aan heeft, krijgt
+      een rustige app — geen schuif- en fade-anims, alleen directe wissels. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* 2) Focus-visible (WCAG 2.4.7/2.4.11): duidelijke focus-ring voor
+   toetsenbordgebruik (iPad + toets) — goud, zichtbaar in beide thema's. */
+:focus-visible {
+  outline: 2px solid var(--goud);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.knop:focus-visible, .tab:focus-visible, .legging:focus-visible, .kaart-chip:focus-visible,
+.meer-rij:focus-visible, .tag-chip:focus-visible, .seg button:focus-visible {
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(var(--goud-rgb), 0.25);
+}
+/* 3) Empty-states (ui-states patroon): uitleg + actie, geen kale "geen data". */
+.hist-leeg { text-align: center; color: var(--sec); padding: 40px 24px; max-width: 320px; margin: 0 auto; }
+.hist-leeg h2 { font-family: var(--serif); font-size: calc(1.25rem * var(--tekst-schaal)); color: var(--tekst); margin-bottom: 8px; }
+.hist-leeg p { line-height: 1.6; margin-bottom: 18px; }
+
 </style>
   <script>
     // Komt er een NIEUWE service worker (na een update van de app)? Dan één keer
@@ -1306,7 +1333,7 @@ body.licht .combi-kernzin { color: var(--accent); }
         </header>
         <div class="zoek-balk">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <input type="search" id="bib-zoek" class="invoer zoek-invoer" aria-label="Zoek in de bibliotheek" placeholder="Zoek op NL/EN naam of kernwoord…">
+          <input type="search" id="bib-zoek" class="invoer zoek-invoer" aria-label="Zoek in de bibliotheek" placeholder="Zoek op NL/EN naam of kernwoord…" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="search">
         </div>
         <div class="tags-rij" id="bib-filters"></div>
         <button class="knop knop-secundair combi-open-knop" id="combi-knop">✦ Combinatie-check — 2 kaarten samen</button>
@@ -1385,7 +1412,7 @@ body.licht .combi-kernzin { color: var(--accent); }
         </header>
         <div class="zoek-balk">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <input type="search" id="hist-zoek" class="invoer zoek-invoer" aria-label="Zoek in je geschiedenis" placeholder="Zoek op notitie of kaartnaam…">
+          <input type="search" id="hist-zoek" class="invoer zoek-invoer" aria-label="Zoek in je geschiedenis" placeholder="Zoek op notitie of kaartnaam…" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="search">
         </div>
         <div class="tags-rij" id="hist-tags"></div>
         <div id="hist-lijst"></div>
@@ -1486,9 +1513,9 @@ body.licht .combi-kernzin { color: var(--accent); }
         <div class="vraag-context" id="vraag-context"></div>
         <div class="vraag-kaart">
           <label class="vraag-label" for="voorwie-invoer">Voor wie is deze reading? <span class="optioneel">(optioneel)</span></label>
-          <input type="text" id="voorwie-invoer" class="invoer" placeholder="Naam van de persoon…" maxlength="40">
+          <input type="text" id="voorwie-invoer" class="invoer" placeholder="Naam van de persoon…" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
           <label class="vraag-label" for="vraag-invoer" style="margin-top:14px">Wat is je vraag? <span class="optioneel">(optioneel)</span></label>
-          <input type="text" id="vraag-invoer" class="invoer" placeholder="Bijv. ‘Wat moet ik deze week loslaten?’" maxlength="140">
+          <input type="text" id="vraag-invoer" class="invoer" placeholder="Bijv. ‘Wat moet ik deze week loslaten?’" maxlength="140" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
           <button class="knop knop-secundair" id="voorbeeldvragen-knop">Toon voorbeeldvragen</button>
         </div>
         <div class="vraag-acties">
@@ -8367,7 +8394,11 @@ const MINDER_BEWEGING = window.matchMedia("(prefers-reduced-motion: reduce)").ma
 /* ---------- 2. STERRENNACHT (canvas) ---------- */
 
 const canvas = document.getElementById("sterren");
-const ctx = canvas.getContext("2d");
+// v68: de atelier-look heeft geen sterrenhemel (#sterren is display:none in de css).
+// De canvas-animatielus stond nog steeds 60x/sec te tekenen op een onzichtbaar canvas —
+// pure CPU/batterij-verspilling. Guard: alleen draaien als de sterren ook echt aanstaan.
+const STERREN_AAN = canvas && getComputedStyle(canvas).display !== "none";
+const ctx = STERREN_AAN ? canvas.getContext("2d") : null;
 let sterren = [];        // alle sterren: positie, grootte, twinkel-snelheid
 let vallendeSter = null; // af en toe een vallende ster
 let volgendeVallende = 0;
@@ -8443,8 +8474,10 @@ function sterrenLoop(t) {
   requestAnimationFrame(sterrenLoop);
 }
 
-maakSterren();
-window.addEventListener("resize", maakSterren);
+if (STERREN_AAN) {
+  maakSterren();
+  window.addEventListener("resize", maakSterren);
+}
 
 // hoogte van de tabbalk doorgeven als CSS-var, zodat de gekozen-balk erboven docked
 function syncTabHoogte() {
@@ -8454,7 +8487,9 @@ function syncTabHoogte() {
 window.addEventListener("resize", syncTabHoogte);
 window.addEventListener("load", syncTabHoogte);
 syncTabHoogte();
-if (MINDER_BEWEGING) {
+if (!STERREN_AAN) {
+  // sterrenhemel uit (atelier-stijl): niets tekenen, geen lus — accu blijft koel
+} else if (MINDER_BEWEGING) {
   tekenSterren(0); // één keer statisch tekenen, geen animatielus
 } else {
   requestAnimationFrame(sterrenLoop);
@@ -8884,6 +8919,36 @@ function popScherm() {
 }
 
 document.querySelectorAll("[data-terug]").forEach(b => b.addEventListener("click", popScherm));
+
+/* ---------- v68: iOS-swipe vanaf de linkerrand = terug (native-gevoel) ----------
+   iPhone-gebruikers verwachten dat je vanaf de linkerrand naar rechts veegt om
+   een subscherm te sluiten. De app vangt die gesture op (passief: geen conflict
+   met scrollen) en sluit het subscherm met de gebruikelijke pop-animatie. */
+(function () {
+  let raak = null;
+  const SUB_KLASSE = "scherm-sub";
+  document.addEventListener("touchstart", e => {
+    const t = e.touches[0];
+    raak = null;
+    // alleen vanaf de linkerrand (24px) én alleen op subschermen
+    if (t.clientX <= 24 && actiefScherm && actiefScherm.classList.contains(SUB_KLASSE)) {
+      raak = { x: t.clientX, y: t.clientY, tijd: Date.now() };
+    }
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!raak) return;
+    const t = e.touches[0];
+    const dx = t.clientX - raak.x;
+    const dy = Math.abs(t.clientY - raak.y);
+    // duidelijke swipe naar rechts (80px), meer horizontaal dan verticaal, binnen 700ms
+    if (dx > 80 && dy < 50 && Date.now() - raak.tijd < 700) {
+      raak = null;
+      popScherm();
+    }
+  }, { passive: true });
+  document.addEventListener("touchend", () => { raak = null; }, { passive: true });
+  document.addEventListener("touchcancel", () => { raak = null; }, { passive: true });
+})();
 
 /* ---------- 7c. CONCEPT-READING (auto-opslag van een half-afgemaakte reading) ---------- */
 
@@ -10178,7 +10243,12 @@ function renderGeschiedenis() {
 
   lijst.innerHTML = "";
   if (gefilterd.length === 0) {
-    lijst.innerHTML = '<div class="hist-leeg">Nog geen opgeslagen readings' + (histZoek || histTag ? " die aan deze filter voldoen." : ". Trek een legging en tik op ‘Sla deze reading op’.") + "</div>";
+    lijst.innerHTML = '<div class="hist-leeg"><h2>Nog geen readings bewaard</h2>' +
+      "<p>" + (histZoek || histTag
+        ? "Geen reading past bij deze zoekopdracht of filter."
+        : "Trek een legging, tik op ‘Sla deze reading op’ en hij staat hier — met de kaartfoto's erbij.") + "</p>" +
+      '<button class="knop" id="hist-leeg-cta">✦ Kies een legging</button></div>';
+    document.getElementById("hist-leeg-cta").onclick = () => toonTab("nieuw");
     return;
   }
 
@@ -10283,7 +10353,11 @@ function renderBibliotheek() {
   }
 
   if (kaarten.length === 0) {
-    lijst.innerHTML = '<div class="hist-leeg">Geen kaarten gevonden' + (bibZoek ? " voor “" + bibZoek + "”" : "") + ".</div>";
+    lijst.innerHTML = '<div class="hist-leeg"><h2>Geen kaarten gevonden</h2>' +
+      (bibZoek ? "<p>Niets matcht met “" + bibZoek.replace(/</g, "&lt;") + "”. Probeer een ander woord of wis de zoekopdracht.</p>" +
+        '<button class="knop" id="bib-leeg-cta">Wis zoekopdracht</button>' : "<p>Probeer een andere filter.</p>") + "</div>";
+    const bibCta = document.getElementById("bib-leeg-cta");
+    if (bibCta) bibCta.onclick = () => { bibZoek = ""; const v = document.getElementById("bib-zoek"); if (v) v.value = ""; renderBibliotheek(); };
     return;
   }
 
