@@ -13,7 +13,7 @@
     sw.js               service worker: cacht alles lokaal zodat de app offline werkt
   Alles staat in localStorage op jouw eigen telefoon. Er gaat niets het internet op.
 -->
-<html lang="nl" data-versie="72">
+<html lang="nl" data-versie="74">
 <head>
   <meta charset="UTF-8">
   <!-- viewport-fit=cover: de app schuift onder de notch/home-indicator door, zodat de tabbalk echt onderaan kleeft.
@@ -37,7 +37,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-  <!-- ?v=72 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
+  <!-- ?v=74 is een versienummer: zo voit de browser (en de service worker) niet per ongeluk een oude versie uit het geheugen -->
   <style>
 @font-face {
   font-family: "Fraunces";
@@ -168,7 +168,10 @@ body::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0;
   height: calc(96px + var(--chin, 0px));
   background: var(--tab-bg);
-  z-index: 39; pointer-events: none;
+  /* v73: z-index 0 — onder #app (z-index 1)! Als root-context-laag met z 39
+     schilderde deze vuller ÓVER de tabbalk (die ín #app zit) en waren de
+     tab-knoppen onzichtbaar. Nu zichtbaar alleen in het chin-gat onder #app. */
+  z-index: 0; pointer-events: none;
 }
 #sterren { display: none; }   /* geen sterrenhemel meer — het atelier is een tafel, geen lucht */
 #app { position: fixed; inset: 0; z-index: 1; }
@@ -310,7 +313,7 @@ button, .tab, input, textarea, .kaart-chip, .sheet-vraag { touch-action: manipul
 #concept-melding { width: 100%; cursor: pointer; text-align: left; }
 .melding-sluit {
   background: none; border: none; color: var(--sec);
-  font-size: 19px; line-height: 1; cursor: pointer; padding: 2px 6px; flex-shrink: 0;
+  font-size: 19px; line-height: 1; cursor: pointer; padding: 12px 14px; margin: -12px -14px; flex-shrink: 0; /* v74: 44px tik-doel (HIG), visueel ongewijzigd */
 }
 .melding-sluit:active { color: var(--roze); }
 
@@ -860,7 +863,7 @@ body.licht .popup-achtergrond { background: rgba(54, 42, 28, 0.34); }
 .hist-kop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 3px; }
 .hist-datum { font-size: calc(0.8125rem * var(--tekst-schaal)); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sec); }
 .hist-legging { font-family: var(--serif); font-size: calc(1.0625rem * var(--tekst-schaal)); }
-.hist-verwijder { background: none; border: none; color: var(--sec); cursor: pointer; font-size: 14px; padding: 6px; opacity: 0.7; -webkit-tap-highlight-color: transparent; }
+.hist-verwijder { background: none; border: none; color: var(--sec); cursor: pointer; font-size: 14px; padding: 14px; margin: -8px; opacity: 0.7; -webkit-tap-highlight-color: transparent; } /* v74: ≥44px tik-doel (HIG 44pt) */
 .hist-verwijder.bevestig { color: var(--roze); opacity: 1; font-weight: 700; }
 .hist-vraag { font-size: calc(0.875rem * var(--tekst-schaal)); color: var(--sec); font-style: italic; margin: 6px 0; line-height: 1.45; }
 .hist-kaarten { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -8396,6 +8399,14 @@ function schrijf(key, waarde) {
   try { localStorage.setItem(key, JSON.stringify(waarde)); } catch (e) { /* opslag vol: negeren */ }
 }
 
+// v74: tekst veilig in innerHTML plaatsen (gebruikersinput als legging-namen,
+// vragen, notities mag de HTML nooit breken of injecteren)
+function esc(t) {
+  return String(t == null ? "" : t)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // Tijdsgebonden groet op basis van het uur van de dag
 function groetOpMoment(datum) {
   const u = datum.getHours();
@@ -8792,10 +8803,10 @@ function bouwLeggingLijst() {
     knop.style.setProperty("--i", i); // voor de staggered fade-in
     knop.innerHTML =
       '<span class="legging-top">' +
-        '<span class="legging-naam">' + legging.naam + "</span>" +
-        '<span class="legging-badge">' + legging.aantal + (legging.aantal === 1 ? " kaart" : " kaarten") + "</span>" +
+        '<span class="legging-naam">' + esc(legging.naam) + "</span>" +
+        '<span class="legging-badge">' + esc(legging.aantal + (legging.aantal === 1 ? " kaart" : " kaarten")) + "</span>" +
       "</span>" +
-      '<span class="legging-wanneer">' + legging.wanneer + "</span>";
+      '<span class="legging-wanneer">' + esc(legging.wanneer) + "</span>";
     // Open de legging: eerst het (optionele) vraag-vak, dan het kaartgrid
     knop.addEventListener("click", () => openLegging(legging.id));
     lijst.appendChild(knop);
@@ -9156,7 +9167,7 @@ function bouwKaartenGrid() {
   let teller = 0;
   for (const sectie of secties) {
     const kaarten = KAARTEN.filter(k => sectie.key === "groot" ? k.type === "groot" : k.kleur === sectie.key);
-    const h = document.createElement("h3");
+    const h = document.createElement("h2");
     h.className = "grid-sectie";
     h.textContent = sectie.symbool + " " + sectie.titel + " (" + kaarten.length + ")";
     grid.appendChild(h);
@@ -10327,18 +10338,18 @@ function renderGeschiedenis() {
     const thumbsHtml = r.kaarten.map(c => {
       const k = kaartVind(c.id);
       if (!k) return "";
-      return '<span class="hist-thumb' + (c.omgekeerd ? " omg" : "") + '" title="' + k.naam_nl + '">' + kaartBeeld(k) + "</span>";
+      return '<span class="hist-thumb' + (c.omgekeerd ? " omg" : "") + '" title="' + esc(k.naam_nl) + '">' + kaartBeeld(k) + "</span>";
     }).join("");
     item.innerHTML =
-      '<div class="hist-kop"><span class="hist-datum">' + datum + "</span>" +
-      '<span class="hist-legging">' + (legging ? legging.naam : r.leggingId) + "</span>" +
-      (r.voorWie ? '<span class="hist-tag" style="color:var(--lav);border-color:rgba(185,167,232,.4);background:rgba(185,167,232,.10)">voor ' + r.voorWie + "</span>" : "") +
+      '<div class="hist-kop"><span class="hist-datum">' + esc(datum) + "</span>" +
+      '<span class="hist-legging">' + esc(legging ? legging.naam : r.leggingId) + "</span>" +
+      (r.voorWie ? '<span class="hist-tag" style="color:var(--lav);border-color:rgba(185,167,232,.4);background:rgba(185,167,232,.10)">voor ' + esc(r.voorWie) + "</span>" : "") +
       '<button class="hist-verwijder" aria-label="Verwijder reading"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
-      (r.vraag ? '<p class="hist-vraag">“' + r.vraag + "”</p>" : "") +
+      (r.vraag ? '<p class="hist-vraag">“' + esc(r.vraag) + "”</p>" : "") +
       (thumbsHtml ? '<div class="hist-thumbs">' + thumbsHtml + "</div>" : "") +
       '<div class="hist-kaarten">' + kaartenHtml + "</div>" +
-      (r.notitie ? '<p class="hist-notitie">' + r.notitie + "</p>" : "") +
-      ((r.tags && r.tags.length) ? '<div class="hist-tags">' + r.tags.map(t => '<span class="hist-tag">' + t + "</span>").join("") + "</div>" : "");
+      (r.notitie ? '<p class="hist-notitie">' + esc(r.notitie) + "</p>" : "") +
+      ((r.tags && r.tags.length) ? '<div class="hist-tags">' + r.tags.map(t => '<span class="hist-tag">' + esc(t) + "</span>").join("") + "</div>" : "");
 
     // tik = heropen in het uitleg-scherm (alleen lezen)
     item.addEventListener("click", () => {
@@ -10439,7 +10450,7 @@ function renderBibliotheek() {
   let teller = 0;
   for (const s of secties) {
     if (!s.kaarten.length) continue;
-    const h = document.createElement("h3");
+    const h = document.createElement("h2");
     h.className = "grid-sectie";
     h.textContent = s.titel + " (" + s.kaarten.length + ")";
     lijst.appendChild(h);
@@ -10867,7 +10878,7 @@ function openEigenLeggingenModal() {
   let html = "<h3>Eigen legging maken</h3><p class='popup-kernwoord' style='margin-bottom:14px'>Geef een naam, kies het aantal kaarten en bedenk per positie een label.</p>";
   if (eigen.length) {
     html += eigen.map(l =>
-      '<div class="eigen-rij"><span>' + l.naam + " (" + l.aantal + " kaarten)</span>" +
+      '<div class="eigen-rij"><span>' + esc(l.naam) + " (" + esc(l.aantal) + " kaarten)</span>" +
       '<button data-del="' + l.id + '" style="background:none;border:none;color:var(--roze);font-size:18px;cursor:pointer;padding:4px 8px">×</button></div>'
     ).join("");
   }
